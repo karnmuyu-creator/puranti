@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบจัดซื้อ โชนัน ยูนิเทค | Shonan Unitech Procurement System</title>
+  <!-- style.css -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Lucide Icons CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+  <!-- ==================== LOGIN VIEW ==================== -->
+  <div id="login-view" class="login-container">
+    <div class="login-card">
+      <div class="login-logo">SHONAN<span> UNITEC</span></div>
+      <div class="login-subtitle">ระบบบริหารงานจัดซื้อและการรับมอบสินค้าดิจิทัล</div>
+      
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="event.preventDefault(); return false;">
+        <div class="form-group">
+          <label class="form-label" for="login-empid">รหัสพนักงาน (Employee ID)</label>
+          <input type="text" id="login-empid" class="form-control" placeholder="เช่น P001, D001" required>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label" for="login-password">รหัสผ่าน (Password)</label>
+          <input type="password" id="login-password" class="form-control" placeholder="••••••" required>
+        </div>
+        
+        <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width: 100%; margin-top: 16px;">
+          เข้าสู่ระบบ <i data-lucide="log-in"></i>
+        </button>
+      </form>
+      
+      <div style="text-align: center; margin-top: 20px;">
+        <a href="#" id="forgot-password-link" style="color: var(--accent); font-size: 0.85rem; text-decoration: none; font-weight: 500;">
+          ลืมรหัสผ่าน? (Forgot Password)
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APPLICATION LAYOUT ==================== -->
+  <div id="app-layout" class="app-container" style="display: none;">
+    <!-- Sidebar Navigation Drawer -->
+    <aside id="sidebar-nav" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">SHONAN<span> UNITEC</span></div>
+      </div>
+      
+      <ul class="sidebar-menu">
+        <li class="menu-item" data-view="dashboard">
+          <a class="menu-link"><i data-lucide="layout-dashboard"></i> แดชบอร์ดภาพรวม</a>
+        </li>
+        <li class="menu-item" data-view="pr">
+          <a class="menu-link"><i data-lucide="file-text"></i> ใบขอซื้อ (PR)</a>
+        </li>
+        <li class="menu-item" data-view="comparison">
+          <a class="menu-link"><i data-lucide="arrow-left-right"></i> เปรียบเทียบราคา</a>
+        </li>
+        <li class="menu-item" data-view="po">
+          <a class="menu-link"><i data-lucide="shopping-cart"></i> ใบสั่งซื้อ (PO)</a>
+        </li>
+        <li class="menu-item" data-view="supplier">
+          <a class="menu-link"><i data-lucide="users"></i> ฐานข้อมูลซัพพลายเออร์</a>
+        </li>
+        <li class="menu-item" data-view="receiving">
+          <a class="menu-link"><i data-lucide="package-check"></i> การตรวจรับสินค้า</a>
+        </li>
+        <li class="menu-item" data-view="claims">
+          <a class="menu-link"><i data-lucide="alert-triangle"></i> ติดตามการเคลม</a>
+        </li>
+      </ul>
+      
+      <div class="sidebar-footer">
+        <div>เข้าใช้งานโดย: <span id="nav-user-name" style="color: white; font-weight: 500;">-</span></div>
+        <div>สิทธิ์: <span id="nav-user-role" style="color: #38BDF8; font-weight: 500;">-</span></div>
+        <button id="logout-btn" class="btn btn-secondary btn-sm" style="color: #FDA4AF; border-color: rgba(244,63,94,0.3); background: rgba(244,63,94,0.05); margin-top: 8px;">
+          ออกจากระบบ <i data-lucide="log-out"></i>
+        </button>
+      </div>
+    </aside>
+    
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    
+    <!-- Main Panel -->
+    <main class="main-panel">
+      <!-- Header -->
+      <header class="header">
+        <div class="header-left">
+          <button id="hamburger-menu-btn" class="hamburger-btn">☰</button>
+          <h1 id="current-page-title" class="page-title">แดชบอร์ดภาพรวม</h1>
+        </div>
+        
+        <div class="header-right">
+          <!-- Theme Toggle -->
+          <button id="theme-toggle" class="theme-toggle-btn">
+            <i data-lucide="moon" id="theme-icon"></i>
+          </button>
+          
+          <!-- User Profile Brief -->
+          <div class="user-profile">
+            <div class="user-avatar" id="avatar-letters">SU</div>
+            <div class="user-info">
+              <span class="user-name" id="header-user-name">-</span>
+              <span class="user-role-badge" id="header-user-role">-</span>
+            </div>
+          </div>
+        </div>
+      </header>
+      
+      <!-- Content Container -->
+      <div class="content-wrapper">
+        
+        <!-- ==================== DASHBOARD VIEW ==================== -->
+        <section id="dashboard-view" class="spa-view">
+          <!-- Filter Card -->
+          <div class="card filters-card">
+            <div class="card-title" style="margin-bottom: 0px;">
+              <span>ตัวกรองข้อมูลแดชบอร์ด</span>
+              <div style="display: flex; gap: 12px;">
+                <select id="db-year-filter" class="form-control" style="width: 120px;">
+                  <option value="2026">ปี 2026</option>
+                  <option value="2025">ปี 2025</option>
+                </select>
+                <select id="db-month-filter" class="form-control" style="width: 150px;">
+                  <option value="all">ทุกเดือน (ทั้งปี)</option>
+                  <option value="0">มกราคม</option>
+                  <option value="1">กุมภาพันธ์</option>
+                  <option value="2">มีนาคม</option>
+                  <option value="3">เมษายน</option>
+                  <option value="4">พฤษภาคม</option>
+                  <option value="5">มิถุนายน</option>
+                  <option value="6">กรกฎาคม</option>
+                  <option value="7">สิงหาคม</option>
+                  <option value="8">กันยายน</option>
+                  <option value="9">ตุลาคม</option>
+                  <option value="10">พฤศจิกายน</option>
+                  <option value="11">ธันวาคม</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Summary Stats Cards -->
+          <div class="grid-cols-4" style="margin-bottom: 24px;">
+            <div class="card stats-card">
+              <div class="stats-info">
+                <span class="stats-label">ยอดสั่งซื้อรวม (PO Total)</span>
+                <span class="stats-value" id="stat-po-total">฿0.00</span>
+              </div>
+              <div class="stats-icon-wrapper">
+                <i data-lucide="credit-card"></i>
+              </div>
+            </div>
+            
+            <div class="card stats-card">
+              <div class="stats-info">
+                <span class="stats-label">จำนวนใบสั่งซื้อ (PO Count)</span>
+                <span class="stats-value" id="stat-po-count">0 ใบ</span>
+              </div>
+              <div class="stats-icon-wrapper" style="background-color: rgba(16,185,129,0.1); color: var(--success);">
+                <i data-lucide="file-check-2"></i>
+              </div>
+            </div>
+            
+            <div class="card stats-card">
+              <div class="stats-info">
+                <span class="stats-label">ต้นทุนที่ประหยัดได้ (Cost Down)</span>
+                <span class="stats-value" id="stat-cost-down" style="color: var(--success);">฿0.00</span>
+              </div>
+              <div class="stats-icon-wrapper" style="background-color: rgba(245,158,11,0.1); color: var(--warning);">
+                <i data-lucide="trending-down"></i>
+              </div>
+            </div>
+            
+            <div class="card stats-card">
+              <div class="stats-info">
+                <span class="stats-label">เครดิตเทอมเฉลี่ย (Avg Credit)</span>
+                <span class="stats-value" id="stat-avg-credit">0 วัน</span>
+              </div>
+              <div class="stats-icon-wrapper" style="background-color: rgba(6,182,212,0.1); color: var(--info);">
+                <i data-lucide="calendar"></i>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Stock Status & Charts -->
+          <div class="grid-cols-2">
+            <!-- Stock Status Card -->
+            <div class="card">
+              <div class="card-title">สถานะสต็อกสินค้าคงคลัง (Stock Level Status)</div>
+              <div class="stock-bar-container" id="stock-status-bars">
+                <!-- Dynamic Progress Bars here -->
+              </div>
+            </div>
+            
+            <!-- Dashboard Charts -->
+            <div class="card">
+              <div class="card-title">สัดส่วนประเภทบัญชีของยอดซื้อ</div>
+              <div style="position: relative; height: 200px; display: flex; justify-content: center;">
+                <canvas id="db-category-chart"></canvas>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Supplier KPI Rankings -->
+          <div class="card" style="margin-top: 24px;">
+            <div class="card-title">ภาพรวมคะแนน KPI ซัพพลายเออร์ (Supplier Performance Rankings)</div>
+            <div class="table-responsive">
+              <table class="table" id="db-supplier-kpi-table">
+                <thead>
+                  <tr>
+                    <th>รหัส</th>
+                    <th>ชื่อบริษัทคู่ค้า</th>
+                    <th>คะแนนราคา (50%)</th>
+                    <th>การส่งมอบ (20%)</th>
+                    <th>คุณภาพสินค้า (30%)</th>
+                    <th>คะแนนรวมเฉลี่ย</th>
+                    <th>ระดับคะแนน</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Dynamic KPIs -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        
+        <!-- ==================== PURCHASE REQUEST (PR) VIEW ==================== -->
+        <section id="pr-view" class="spa-view" style="display: none;">
+          <div class="card" id="pr-list-card">
+            <div class="card-title">
+              <span>รายการใบขอซื้อสินค้า (Purchase Requests)</span>
+              <button class="btn btn-primary btn-sm" id="create-pr-btn">
+                สร้างใบขอซื้อใหม่ <i data-lucide="plus-circle"></i>
+              </button>
+            </div>
+            
+            <div class="table-responsive">
+              <table class="table" id="pr-list-table">
+                <thead>
+                  <tr>
+                    <th>เลขที่ PR</th>
+                    <th>วันที่สร้าง</th>
+                    <th>ผู้ขอซื้อ</th>
+                    <th>แผนก</th>
+                    <th>จำนวนรายการ</th>
+                    <th>สถานะ</th>
+                    <th>การดำเนินการ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- PR Rows -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          <!-- PR Form Card -->
+          <div class="card" id="pr-form-card" style="display: none;">
+            <div class="card-title" id="pr-form-title">สร้างใบขอซื้อใหม่</div>
+            <form id="pr-actual-form" onsubmit="event.preventDefault(); return false;">
+              <input type="hidden" id="pr-form-number">
+              <div class="grid-cols-2">
+                <div class="form-group">
+                  <label class="form-label">ชื่อผู้ขอซื้อ (Auto)</label>
+                  <input type="text" id="pr-form-requestor" class="form-control" readonly>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">แผนก (Auto)</label>
+                  <input type="text" id="pr-form-dept" class="form-control" readonly>
+                </div>
+              </div>
+              
+              <div style="margin-top: 20px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <h4 style="font-size: 0.95rem; font-weight: 600;">รายการสินค้า (Items)</h4>
+                <button type="button" class="btn btn-secondary btn-sm" id="pr-add-item-btn">
+                  เพิ่มรายการสินค้า <i data-lucide="plus"></i>
+                </button>
+              </div>
+              
+              <div class="table-responsive">
+                <table class="table" id="pr-items-form-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 35%;">ชื่อสินค้า / รายการพาร์ท</th>
+                      <th style="width: 15%;">หมวดบัญชี</th>
+                      <th style="width: 15%;">จำนวน</th>
+                      <th style="width: 15%;">หน่วยนับ</th>
+                      <th style="width: 15%;">ราคาประมาณการ/หน่วย</th>
+                      <th style="width: 5%;">ลบ</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pr-items-form-body">
+                    <!-- Dynamic form rows -->
+                  </tbody>
+                </table>
+              </div>
+              
+              <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px;">
+                <button type="button" class="btn btn-secondary" id="pr-form-cancel-btn">ยกเลิก</button>
+                <button type="submit" class="btn btn-primary" id="pr-form-submit-btn">บันทึกใบ PR</button>
+              </div>
+            </form>
+          </div>
+          
+          <!-- PR Printable PDF Viewer Section -->
+          <div class="print-target" id="pr-print-section" style="display: none; margin-top: 24px;">
+            <div style="display: flex; justify-content: flex-end; gap: 12px; margin-bottom: 16px;" class="no-print">
+              <button class="btn btn-secondary" onclick="window.print()"><i data-lucide="printer"></i> พิมพ์เอกสาร (Print)</button>
+              <button class="btn btn-primary" id="pr-print-back-btn">ย้อนกลับ</button>
+            </div>
+            
+            <div class="doc-sheet" id="pr-print-sheet">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </section>
+        
+        <!-- ==================== PRICE COMPARISON VIEW ==================== -->
+        <section id="comparison-view" class="spa-view" style="display: none;">
+          <!-- Select PR to compare -->
+          <div class="card">
+            <div class="card-title">เปรียบเทียบราคาคู่ค้าจากใบ PR (Price Comparison Tool)</div>
+            <div class="grid-cols-2" style="align-items: flex-end;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="compare-pr-select">เลือกใบขอซื้อ (PR) ที่ผ่านการอนุมัติแล้ว</label>
+                <select id="compare-pr-select" class="form-control">
+                  <option value="">-- กรุณาเลือกใบ PR --</option>
+                  <!-- Options filled via JS -->
+                </select>
+              </div>
+              <div>
+                <button id="compare-pull-items-btn" class="btn btn-primary">
+                  ดึงข้อมูลรายการสินค้า <i data-lucide="download"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Comparison Panel -->
+          <div id="comparison-panel" style="display: none;">
+            <div class="comparison-grid">
+              
+              <!-- Left Sidebar: PR Item list to compare -->
+              <div class="comparison-inputs">
+                <h4 style="font-size: 0.95rem; font-weight: 600; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+                  รายการสินค้าในใบ PR
+                </h4>
+                <div id="comparison-pr-meta" style="font-size: 0.8rem; color: var(--text-muted);">
+                  <!-- PR metadata loaded here -->
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 8px;" id="comparison-items-list-box">
+                  <!-- Radio list of items to compare details -->
+                </div>
+              </div>
+              
+              <!-- Right Side: 3 Suppliers comparison data input and results -->
+              <div style="display: flex; flex-direction: column; gap: 24px;">
+                <!-- Main comparison details table/cards -->
+                <div class="card" style="margin-bottom: 0;">
+                  <div class="card-title">
+                    <span>ตารางเปรียบเทียบข้อมูลคู่ค้า (Supplier Bid Info)</span>
+                    <span id="compare-active-item-title" style="color: var(--accent); font-weight: 700;">-</span>
+                  </div>
+                  
+                  <div class="comparison-vendors" id="vendor-comparison-container">
+                    <!-- Loaded dynamically via JS -->
+                  </div>
+                  
+                  <!-- Bottom Action for this item -->
+                  <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                    <div style="font-size: 0.85rem; color: var(--text-muted);">
+                      ระบบจะคำนวณซัพพลายเออร์ที่เหมาะสมที่สุด 3 ลำดับแรกโดยอิงจากเกณฑ์ถ่วงน้ำหนัก:<br>
+                      <strong>คะแนนเสนอราคา 50%</strong> | <strong>เครดิตเทอม 20%</strong> | <strong>ประวัติ KPI ส่งมอบ 30%</strong>
+                    </div>
+                    <button class="btn btn-success" id="save-item-comparison-btn">
+                      บันทึกผลการคัดเลือกข้อเสนอนี้ <i data-lucide="check-circle"></i>
+                    </button>
+                  </div>
+                </div>
+                
+                <!-- Aggregate comparison summary and PO Generation -->
+                <div class="card">
+                  <div class="card-title">ตารางการจัดสรรซัพพลายเออร์เพื่อออกใบสั่งซื้อ (Allocated Items Summary)</div>
+                  <div class="table-responsive">
+                    <table class="table" id="allocated-items-table">
+                      <thead>
+                        <tr>
+                          <th>ชื่อสินค้า</th>
+                          <th>หมวดบัญชี</th>
+                          <th>จำนวน</th>
+                          <th>ซัพพลายเออร์ที่เลือก</th>
+                          <th>ราคาเสนอสุทธิ/หน่วย</th>
+                          <th>ค่าขนส่งรวม</th>
+                          <th>การชำระเงิน</th>
+                          <th>แก้ไข</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <!-- Allocated items summary -->
+                      </tbody>
+                    </table>
+                  </div>
+                  
+                  <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+                    <button class="btn btn-primary" id="generate-po-from-comparison-btn">
+                      สร้างใบ PO ตามเงื่อนไขอัจฉริยะ (Generate Smart POs) <i data-lucide="zap"></i>
+                    </button>
+                  </div>
+                </div>
+                
+              </div>
+              
+            </div>
+          </div>
+        </section>
+        
+        <!-- ==================== PURCHASE ORDER (PO) VIEW ==================== -->
+        <section id="po-view" class="spa-view" style="display: none;">
+          <!-- PO list table -->
+          <div class="card" id="po-list-card">
+            <div class="card-title">รายการใบสั่งซื้อสินค้า (Purchase Orders)</div>
+            <div class="table-responsive">
+              <table class="table" id="po-list-table">
+                <thead>
+                  <tr>
+                    <th>เลขที่ PO</th>
+                    <th>วันที่ออก PO</th>
+                    <th>ซัพพลายเออร์</th>
+                    <th>หมวดบัญชี</th>
+                    <th>ยอดสั่งซื้อรวม (ก่อน VAT)</th>
+                    <th>ผู้ทำ PO</th>
+                    <th>สถานะ</th>
+                    <th>การอนุมัติ</th>
+                    <th>การจัดการ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- PO lists -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          <!-- PO Printable Document & Approval View -->
+          <div class="print-target" id="po-detail-section" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;" class="no-print">
+              <div style="display: flex; gap: 8px;">
+                <button class="btn btn-secondary" onclick="window.print()"><i data-lucide="printer"></i> พิมพ์เอกสาร PO</button>
+                <span id="po-email-status-badge" class="badge"></span>
+              </div>
+              
+              <div style="display: flex; gap: 8px;">
+                <!-- Approver actions -->
+                <button class="btn btn-success btn-sm" id="po-approve-chief-btn" style="display: none;">อนุมัติ (Chief)</button>
+                <button class="btn btn-success btn-sm" id="po-approve-manager-btn" style="display: none;">อนุมัติ (Manager)</button>
+                <button class="btn btn-success btn-sm" id="po-approve-director-btn" style="display: none;">อนุมัติ (MD/Director)</button>
+                <button class="btn btn-secondary" id="po-detail-back-btn">ย้อนกลับ</button>
+              </div>
+            </div>
+            
+            <!-- Verification Table (Rule 3: Internal Reference Metadata) -->
+            <div class="card no-print" style="background-color: var(--background); border-color: var(--border); padding: 16px; margin-bottom: 16px;">
+              <h4 style="font-size: 0.9rem; font-weight: 600; margin-bottom: 8px; color: var(--text-main);">
+                ตารางตรวจสอบข้อมูลผู้ขอซื้อและเลขที่ PR เบื้องหลัง (Internal Reference Metadata)
+              </h4>
+              <div class="table-responsive">
+                <table class="table" style="font-size: 0.8rem; background: var(--card-bg);" id="po-metadata-check-table">
+                  <thead>
+                    <tr>
+                      <th>ชื่อสินค้าใน PO</th>
+                      <th>ดึงมาจาก PR เลขที่</th>
+                      <th>ผู้ขอซื้อเดิม</th>
+                      <th>แผนกผู้ขอซื้อ</th>
+                      <th>จำนวน</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <!-- PR metadata shown here -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            
+            <!-- Simulated printable document sheet -->
+            <div class="doc-sheet" id="po-print-sheet">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </section>
+        
+        <!-- ==================== SUPPLIER DATABASE VIEW ==================== -->
+        <section id="supplier-view" class="spa-view" style="display: none;">
+          <div class="card">
+            <div class="card-title">
+              <span>ฐานข้อมูลผู้ค้า/ซัพพลายเออร์ (Supplier Management)</span>
+              <div style="display: flex; gap: 8px;">
+                <!-- Export actions -->
+                <button class="btn btn-secondary btn-sm" id="supplier-export-xlsx-btn">
+                  ส่งออก XLSX <i data-lucide="file-spreadsheet"></i>
+                </button>
+                <button class="btn btn-secondary btn-sm" id="supplier-export-csv-btn">
+                  ส่งออก CSV (Thai) <i data-lucide="download"></i>
+                </button>
+                <!-- Import triggers -->
+                <label class="btn btn-secondary btn-sm" style="margin-bottom: 0; cursor: pointer;">
+                  นำเข้าไฟล์ (XLSX/CSV) <i data-lucide="upload"></i>
+                  <input type="file" id="supplier-import-file" style="display: none;" accept=".xlsx, .xls, .csv">
+                </label>
+                <!-- Manual create -->
+                <button class="btn btn-primary btn-sm" id="create-supplier-btn">
+                  เพิ่มซัพพลายเออร์ใหม่ <i data-lucide="user-plus"></i>
+                </button>
+              </div>
+            </div>
+            
+            <div class="table-responsive">
+              <table class="table" id="supplier-table">
+                <thead>
+                  <tr>
+                    <th>รหัส</th>
+                    <th>ชื่อบริษัท</th>
+                    <th>ผู้ติดต่อ</th>
+                    <th>เบอร์โทร</th>
+                    <th>อีเมล</th>
+                    <th>เครดิตเทอม (วัน)</th>
+                    <th>KPI ราคา</th>
+                    <th>KPI ส่งมอบ</th>
+                    <th>KPI คุณภาพ</th>
+                    <th>การดำเนินการ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Supplier lists -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        
+        <!-- ==================== WAREHOUSE RECEIVING VIEW ==================== -->
+        <section id="receiving-view" class="spa-view" style="display: none;">
+          <div class="grid-cols-3" style="margin-bottom: 24px;">
+            <!-- Store clerk panel: Incoming POs -->
+            <div class="card" style="grid-column: span 1;">
+              <div class="card-title">ใบสั่งซื้อที่พร้อมรับของ (Approved POs)</div>
+              <div style="display: flex; flex-direction: column; gap: 12px;" id="receiving-po-list">
+                <!-- List POs which status == Delivering -->
+              </div>
+            </div>
+            
+            <!-- Store Clerk Panel: Receiving details & color coded sorting -->
+            <div class="card" style="grid-column: span 2;">
+              <div class="card-title">
+                <span>หน้าจอคัดแยกของระบบดิจิทัลไร้กระดาษ (Store Receiving Sorting View)</span>
+                <span id="receiving-active-po-title" style="color: var(--accent); font-weight: 700;">-</span>
+              </div>
+              
+              <!-- Sorting View instruction / active screen -->
+              <div id="receiving-form-container" style="display: none;">
+                <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+                  *หน้าจอจะคัดแยกรายการตามชื่อแผนก/ชื่อผู้ขอซื้อเดิมให้อัตโนมัติ พร้อมแสดงแถบสีแยกชัดเจนเพื่อให้พนักงานสโตร์จัดตะกร้าได้ทันที
+                </div>
+                
+                <form id="receiving-actual-form" onsubmit="event.preventDefault(); return false;">
+                  <div style="display: flex; flex-direction: column; gap: 16px;" id="receiving-sorting-items-box">
+                    <!-- Color coded items group here -->
+                  </div>
+                  
+                  <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px;">
+                    <button type="submit" class="btn btn-primary" id="receiving-submit-btn">
+                      ยืนยันรับเข้าคลังและส่งข้อความแจ้งเตือน <i data-lucide="bell"></i>
+                    </button>
+                  </div>
+                </form>
+              </div>
+              
+              <div id="receiving-empty-state" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                <i data-lucide="inbox" style="width: 48px; height: 48px; margin-bottom: 12px;"></i>
+                <p>กรุณาเลือกใบ PO ด้านซ้ายเพื่อดำเนินการตรวจรับของ</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Individual Tracking Panel for Production user -->
+          <div class="card" id="individual-tracking-card">
+            <div class="card-title">ประวัติติดตามสถานะการส่งมอบสินค้า (PR Delivery Tracking - รายพนักงาน)</div>
+            <div class="table-responsive">
+              <table class="table" id="individual-tracking-table">
+                <thead>
+                  <tr>
+                    <th>เลขที่ PR</th>
+                    <th>ชื่อสินค้า</th>
+                    <th>จำนวนสั่งซื้อ</th>
+                    <th>ผูกในใบ PO</th>
+                    <th>ซัพพลายเออร์</th>
+                    <th>สถานะขนส่ง</th>
+                    <th>รับของแล้ว</th>
+                    <th>ชำรุด</th>
+                    <th>เซ็นรับของดิจิทัล</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Delivery tracking -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        
+        <!-- ==================== CLAIMS TRACKING VIEW ==================== -->
+        <section id="claims-view" class="spa-view" style="display: none;">
+          <div class="card">
+            <div class="card-title">
+              <span>ประวัติติดตามการเคลมสินค้าชำรุด (Damaged Claims Log)</span>
+            </div>
+            
+            <div class="table-responsive">
+              <table class="table" id="claims-table">
+                <thead>
+                  <tr>
+                    <th>เลขที่ใบเคลม</th>
+                    <th>ผูกจาก PO</th>
+                    <th>ซัพพลายเออร์</th>
+                    <th>สินค้าที่ชำรุด</th>
+                    <th>จำนวนชำรุด</th>
+                    <th>วันที่เกิดเรื่อง</th>
+                    <th>รูปภาพหลักฐาน</th>
+                    <th>สถานะเคลม</th>
+                    <th>การดำเนินการ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Claims list -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  
+  <!-- Mandatory Force Password Change Modal -->
+  <div id="modal-force-password" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">บังคับเปลี่ยนรหัสผ่านครั้งแรก</h3>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+          เพื่อความปลอดภัยของระบบ กรุณาเปลี่ยนรหัสผ่านเดิมของคุณจากการเข้าใช้งานครั้งแรก
+        </p>
+        <form id="force-password-form" onsubmit="event.preventDefault(); return false;">
+          <div class="form-group">
+            <label class="form-label" for="force-new-pw">รหัสผ่านใหม่ (New Password)</label>
+            <input type="password" id="force-new-pw" class="form-control" placeholder="รหัสผ่านใหม่" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="force-confirm-pw">ยืนยันรหัสผ่านใหม่ (Confirm Password)</label>
+            <input type="password" id="force-confirm-pw" class="form-control" placeholder="ยืนยันรหัสผ่านใหม่" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 16px;">บันทึกและเปิดใช้งานระบบ</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forgot Password & OTP Simulation Modal -->
+  <div id="modal-forgot-password" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">ลืมรหัสผ่าน / ขอรหัส OTP</h3>
+        <button class="modal-close-btn" onclick="closeModal('modal-forgot-password')">✖</button>
+      </div>
+      <div class="modal-body">
+        <!-- Step 1: Employee ID input -->
+        <div id="forgot-step-empid">
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+            กรอกรหัสพนักงานของคุณ เพื่อส่งรหัสผ่านชั่วคราว OTP 6 หลักไปยังอีเมลที่ลงทะเบียน
+          </p>
+          <div class="form-group">
+            <label class="form-label" for="forgot-empid-input">รหัสพนักงาน (Employee ID)</label>
+            <input type="text" id="forgot-empid-input" class="form-control" placeholder="ตัวอย่างเช่น P001" required>
+          </div>
+          <button id="forgot-request-otp-btn" class="btn btn-primary" style="width: 100%; margin-top: 12px;">ส่งคำขอ OTP</button>
+        </div>
+        
+        <!-- Step 2: OTP Verification & Reset Pass -->
+        <div id="forgot-step-otp" style="display: none;">
+          <div style="background-color: #FEF3C7; border: 1px solid #F59E0B; border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+            <p style="font-size: 0.8rem; color: #92400E; font-weight: 600;">
+              [โปรแกรมทดสอบ - หน้าต่างจำลองอีเมล]
+            </p>
+            <p style="font-size: 0.85rem; color: #92400E; margin-top: 4px;">
+              ระบบได้ส่งรหัส OTP 6 หลักไปที่: <span id="forgot-simulated-email" style="font-weight: 700;">-</span><br>
+              รหัส OTP ของคุณคือ: <span id="forgot-simulated-otp" style="font-weight: 700; font-size: 1.1rem; color: var(--danger);">-</span> (หมดอายุใน 5 นาที)
+            </p>
+          </div>
+          
+          <form id="forgot-reset-form" onsubmit="event.preventDefault(); return false;">
+            <div class="form-group">
+              <label class="form-label" for="forgot-otp-input">รหัส OTP 6 หลัก</label>
+              <input type="text" id="forgot-otp-input" class="form-control" placeholder="123456" maxlength="6" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="forgot-new-pw">รหัสผ่านใหม่ (New Password)</label>
+              <input type="password" id="forgot-new-pw" class="form-control" placeholder="ขั้นต่ำ 6 อักษร" required>
+            </div>
+            <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 12px;">ยืนยันรีเซ็ตรหัสผ่าน</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Warning / Access Control Block Modal -->
+  <div id="modal-auth-warning" class="modal-backdrop">
+    <div class="modal-content" style="max-width: 450px;">
+      <div class="modal-header" style="background-color: #FEF2F2; border-bottom-color: #FEE2E2;">
+        <h3 class="modal-title" style="color: var(--danger); display: flex; align-items: center; gap: 8px;">
+          <i data-lucide="shield-alert"></i> การเข้าถึงถูกปฏิเสธ
+        </h3>
+      </div>
+      <div class="modal-body" style="text-align: center; padding: 32px 24px;">
+        <i data-lucide="lock" style="width: 48px; height: 48px; color: var(--danger); margin-bottom: 16px;"></i>
+        <h4 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 8px;">User นี้ไม่ได้รับอนุญาตใช้งานเมนูนี้</h4>
+        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+          สิทธิ์การเข้าถึงเมนูนี้ถูกจำกัดตามสิทธิ์ของตำแหน่งงานจัดซื้อตามโครงสร้างองค์กรเท่านั้น กรุณาติดต่อขออนุมัติผ่านส่วนงานจัดซื้อของบริษัทฯ
+        </p>
+      </div>
+      <div class="modal-footer" style="background-color: var(--background);">
+        <button class="btn btn-secondary" onclick="closeModal('modal-auth-warning')">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supplier Form Modal (CRUD) -->
+  <div id="modal-supplier-form" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="supplier-modal-title">เพิ่มซัพพลายเออร์ใหม่</h3>
+        <button class="modal-close-btn" onclick="closeModal('modal-supplier-form')">✖</button>
+      </div>
+      <form id="supplier-actual-form" onsubmit="event.preventDefault(); return false;">
+        <div class="modal-body">
+          <input type="hidden" id="sup-form-id">
+          <div class="form-group">
+            <label class="form-label" for="sup-form-name">ชื่อบริษัทคู่ค้า <span style="color: var(--danger);">*</span></label>
+            <input type="text" id="sup-form-name" class="form-control" placeholder="บริษัท ชัยชนะ การเหล็ก จำกัด" required>
+          </div>
+          <div class="grid-cols-2">
+            <div class="form-group">
+              <label class="form-label" for="sup-form-contact">ชื่อผู้ติดต่อ</label>
+              <input type="text" id="sup-form-contact" class="form-control" placeholder="คุณสมจิตร">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="sup-form-phone">เบอร์โทรศัพท์</label>
+              <input type="text" id="sup-form-phone" class="form-control" placeholder="081-234-5678">
+            </div>
+          </div>
+          <div class="grid-cols-2">
+            <div class="form-group">
+              <label class="form-label" for="sup-form-email">อีเมลซัพพลายเออร์</label>
+              <input type="email" id="sup-form-email" class="form-control" placeholder="sales@company.com">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="sup-form-credit">เครดิตเทอม (วัน)</label>
+              <input type="number" id="sup-form-credit" class="form-control" placeholder="30" min="0" required>
+            </div>
+          </div>
+          
+          <div style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px;">
+            <h4 style="font-size: 0.9rem; font-weight: 600; margin-bottom: 12px;">คะแนนประเมินคู่ค้า (Supplier KPIs)</h4>
+            <div class="grid-cols-3">
+              <div class="form-group">
+                <label class="form-label" for="sup-form-kpi-price">คะแนนด้านราคา (0-100)</label>
+                <input type="number" id="sup-form-kpi-price" class="form-control" min="0" max="100" placeholder="85">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="sup-form-kpi-del">ด้านการส่งมอบ (0-100)</label>
+                <input type="number" id="sup-form-kpi-del" class="form-control" min="0" max="100" placeholder="90">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="sup-form-kpi-qual">ด้านคุณภาพสินค้า (0-100)</label>
+                <input type="number" id="sup-form-kpi-qual" class="form-control" min="0" max="100" placeholder="90">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-supplier-form')">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary" id="supplier-form-submit-btn">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- QR Sign-off Modal -->
+  <div id="modal-qr-signoff" class="modal-backdrop">
+    <div class="modal-content" style="max-width: 400px;">
+      <div class="modal-header">
+        <h3 class="modal-title">สแกนยืนยันการรับของ (Digital Sign-off)</h3>
+        <button class="modal-close-btn" onclick="closeModal('modal-qr-signoff')">✖</button>
+      </div>
+      <div class="modal-body qr-container">
+        <p style="font-size: 0.85rem; color: var(--text-muted); text-align: center;">
+          ให้ฝ่ายผลิตผู้ขอซื้อสแกน QR Code นี้ผ่านมือถือ เพื่อเซ็นยืนยันรับของเข้าระบบดิจิทัลแบบไร้กระดาษ
+        </p>
+        
+        <div id="qrcode-box" style="padding: 12px; background: white; border: 1px solid var(--border); border-radius: 8px;"></div>
+        
+        <div style="font-size: 0.85rem; font-weight: 600; text-align: center;" id="qr-modal-meta">
+          PR Number: -
+        </div>
+        
+        <!-- Simulate scanned button -->
+        <button class="btn btn-success" id="qr-simulate-scan-btn" style="width: 100%;">
+          คลิกเพื่อจำลองการสแกนรับของสำเร็จ <i data-lucide="qr-code"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Claim Attachment & Form Modal -->
+  <div id="modal-claim-form" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">อัปโหลดรูปภาพหลักฐานและแจ้งเคลม</h3>
+        <button class="modal-close-btn" onclick="closeModal('modal-claim-form')">✖</button>
+      </div>
+      <form id="claim-actual-form" onsubmit="event.preventDefault(); return false;">
+        <div class="modal-body">
+          <input type="hidden" id="claim-form-id">
+          
+          <div class="form-group">
+            <label class="form-label">เลขที่ใบสั่งซื้อ (PO)</label>
+            <input type="text" id="claim-form-po" class="form-control" readonly>
+          </div>
+          <div class="form-group">
+            <label class="form-label">รายการสินค้าเสียหาย</label>
+            <input type="text" id="claim-form-item" class="form-control" readonly>
+          </div>
+          <div class="form-group">
+            <label class="form-label">จำนวนสินค้าชำรุดที่พบ</label>
+            <input type="number" id="claim-form-qty" class="form-control" readonly>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="claim-photo-input">
+              อัปโหลดรูปภาพสินค้าชำรุด <span style="color: var(--danger);">*</span>
+            </label>
+            <input type="file" id="claim-photo-input" class="form-control" accept="image/*" required>
+            <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; display: block;">
+              *ระบบจะทำการย่อและบีบอัดภาพให้อัตโนมัติ (< 100KB) เพื่อให้โหลดผ่านมือถือได้รวดเร็ว
+            </span>
+          </div>
+          
+          <!-- Image preview container -->
+          <div style="text-align: center; margin-top: 12px; display: none;" id="claim-photo-preview-container">
+            <span class="form-label">ตัวอย่างรูปถ่ายหลักฐาน:</span>
+            <img id="claim-photo-preview" src="" style="max-height: 180px; max-width: 100%; border: 1px solid var(--border); border-radius: 8px; margin-top: 4px;">
+            <div id="compression-info" style="font-size: 0.75rem; color: var(--success); font-weight: 600; margin-top: 4px;"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-claim-form')">ยกเลิก</button>
+          <button type="submit" class="btn btn-danger" id="claim-form-submit-btn">ส่งเมลแจ้งเคลมคู่ค้าทันที</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- database.js -->
+  <script src="database.js"></script>
+  <!-- app.js -->
+  <script src="app.js"></script>
+</body>
+</html>

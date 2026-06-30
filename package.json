@@ -1,0 +1,11 @@
+{
+  "name": "shonan-procurement-system",
+  "version": "1.0.0",
+  "description": "Responsive Procurement System for Shonan Unitech (Thailand)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "Antigravity",
+  "license": "ISC"
+}
